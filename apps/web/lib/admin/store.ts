@@ -46,7 +46,11 @@ const fileStore: Store = {
 
 function supabaseStore(url: string, key: string): Store {
   const base = `${url.replace(/\/$/, "")}/rest/v1/getfoss_kv`;
-  const headers = { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
+  // New-format sb_secret_ keys are opaque, not JWTs: they go in the apikey header alone,
+  // a Bearer copy can be rejected as an invalid JWT. Legacy service_role JWTs go in both.
+  const headers: Record<string, string> = key.startsWith("sb_")
+    ? { apikey: key, "Content-Type": "application/json" }
+    : { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" };
   // No cache option on purpose: "no-store" would turn the static pages that read admin data into dynamic ones.
   const call = async (query: string, init?: RequestInit) => {
     const res = await fetch(base + query, { ...init, headers: { ...headers, ...init?.headers }, signal: AbortSignal.timeout(8000) });
@@ -55,14 +59,25 @@ function supabaseStore(url: string, key: string): Store {
   };
   return {
     kind: "supabase",
+    // Reads never throw: a storage outage degrades to empty admin data instead of a 500.
     async get<T>(k: string) {
-      const rows = (await (await call(`?select=value&pk=eq.${encodeURIComponent(k)}`)).json()) as { value: T }[];
-      return rows[0]?.value ?? null;
+      try {
+        const rows = (await (await call(`?select=value&pk=eq.${encodeURIComponent(k)}`)).json()) as { value: T }[];
+        return rows[0]?.value ?? null;
+      } catch (e) {
+        console.error(`admin store read failed (${k})`, e instanceof Error ? e.message : e);
+        return null;
+      }
     },
     async getMany<T>(keys: string[]) {
-      const list = encodeURIComponent(keys.map((k) => `"${k}"`).join(","));
-      const rows = (await (await call(`?select=pk,value&pk=in.(${list})`)).json()) as { pk: string; value: T }[];
-      return new Map(rows.map((r) => [r.pk, r.value]));
+      try {
+        const list = encodeURIComponent(keys.map((k) => `"${k}"`).join(","));
+        const rows = (await (await call(`?select=pk,value&pk=in.(${list})`)).json()) as { pk: string; value: T }[];
+        return new Map(rows.map((r) => [r.pk, r.value]));
+      } catch (e) {
+        console.error("admin store read failed (getMany)", e instanceof Error ? e.message : e);
+        return new Map<string, T>();
+      }
     },
     async set(k, value) {
       await call("?on_conflict=pk", {
