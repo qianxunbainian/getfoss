@@ -3,6 +3,7 @@ import { dirname, join } from "node:path";
 
 /**
  * Tiny JSON key-value store for admin data (overrides, extra apps, submissions, audit log).
+ *  - Cloudflare D1 binding ADMIN_DB present -> table getfoss_kv in that database
  *  - SUPABASE_URL and SUPABASE_SECRET_KEY set -> Supabase table getfoss_kv (see deploy/cloudflare/schema.sql)
  *  - otherwise      -> .data/admin.json on local disk (dev, or a VPS)
  */
@@ -11,7 +12,7 @@ export interface Store {
   set(key: string, value: unknown): Promise<void>;
   /** Several keys in one go: a free Worker may only make 50 requests while answering one. */
   getMany<T>(keys: string[]): Promise<Map<string, T>>;
-  kind: "supabase" | "file";
+  kind: "d1" | "supabase" | "file";
 }
 
 const FILE = join(process.cwd(), ".data", "admin.json");
@@ -90,4 +91,72 @@ function supabaseStore(url: string, key: string): Store {
 }
 
 const { SUPABASE_URL, SUPABASE_SECRET_KEY } = process.env;
-export const store: Store = SUPABASE_URL && SUPABASE_SECRET_KEY ? supabaseStore(SUPABASE_URL, SUPABASE_SECRET_KEY) : fileStore;
+const fallback: Store = SUPABASE_URL && SUPABASE_SECRET_KEY ? supabaseStore(SUPABASE_URL, SUPABASE_SECRET_KEY) : fileStore;
+
+/** Minimal shape of a D1 database binding, so no workers-types dependency is needed. */
+interface D1Like {
+  prepare(sql: string): {
+    bind(...values: unknown[]): {
+      first<T>(): Promise<T | null>;
+      all<T>(): Promise<{ results: T[] }>;
+      run(): Promise<unknown>;
+    };
+  };
+}
+
+let tableReady = false;
+function d1Store(db: D1Like): Store {
+  const ensureTable = async () => {
+    if (tableReady) return;
+    await db.prepare("CREATE TABLE IF NOT EXISTS getfoss_kv (pk TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL)").bind().run();
+    tableReady = true;
+  };
+  return {
+    kind: "d1",
+    async get<T>(k: string) {
+      try {
+        await ensureTable();
+        const row = await db.prepare("SELECT value FROM getfoss_kv WHERE pk = ?").bind(k).first<{ value: string }>();
+        return row ? (JSON.parse(row.value) as T) : null;
+      } catch (e) {
+        console.error(`admin store read failed (${k})`, e instanceof Error ? e.message : e);
+        return null;
+      }
+    },
+    async getMany<T>(keys: string[]) {
+      try {
+        await ensureTable();
+        const marks = keys.map(() => "?").join(",");
+        const { results } = await db.prepare(`SELECT pk, value FROM getfoss_kv WHERE pk IN (${marks})`).bind(...keys).all<{ pk: string; value: string }>();
+        return new Map(results.map((r) => [r.pk, JSON.parse(r.value) as T]));
+      } catch (e) {
+        console.error("admin store read failed (getMany)", e instanceof Error ? e.message : e);
+        return new Map<string, T>();
+      }
+    },
+    async set(k, value) {
+      await ensureTable();
+      await db
+        .prepare("INSERT INTO getfoss_kv (pk, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(pk) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
+        .bind(k, JSON.stringify(value), new Date().toISOString())
+        .run();
+    },
+  };
+}
+
+/** The D1 binding only exists inside a Worker request, so the backend is resolved per call. */
+async function backend(): Promise<Store> {
+  try {
+    const { getCloudflareContext } = await import("@opennextjs/cloudflare");
+    const db = (getCloudflareContext().env as Record<string, unknown>).ADMIN_DB as D1Like | undefined;
+    if (db) return d1Store(db);
+  } catch { /* not running on Cloudflare */ }
+  return fallback;
+}
+
+export const store: Store = {
+  kind: "d1",
+  get: async (key) => (await backend()).get(key),
+  set: async (key, value) => (await backend()).set(key, value),
+  getMany: async (keys) => (await backend()).getMany(keys),
+};

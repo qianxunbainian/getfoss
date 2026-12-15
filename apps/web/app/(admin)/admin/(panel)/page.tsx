@@ -52,7 +52,7 @@ export default async function Dashboard() {
           <h2 className="h2">目录</h2>
           <dl className="spec">
             <dt>上次抓取</dt><dd>{catalogDate ? `${new Date(catalogDate).toUTCString()} (${ago(catalogDate)})` : "从未"}</dd>
-            <dt>后台存储</dt><dd>{store.kind === "supabase" ? "Supabase" : "本地文件 (.data/admin.json)"}</dd>
+            <dt>后台存储</dt><dd>{store.kind === "d1" ? "Cloudflare D1" : store.kind === "supabase" ? "Supabase" : "本地文件 (.data/admin.json)"}</dd>
           </dl>
           <IngestButton />
         </section>
