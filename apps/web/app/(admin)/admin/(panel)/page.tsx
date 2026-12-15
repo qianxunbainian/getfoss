@@ -22,6 +22,13 @@ export default async function Dashboard() {
   if (!process.env.ADMIN_SESSION_SECRET) warnings.push("未设置 ADMIN_SESSION_SECRET：会话将用由密码派生的密钥签名。生产环境请设置一个长随机值。");
   if (store.kind === "file" && process.env.NODE_ENV === "production") warnings.push("后台数据存在本地文件中。在无服务器托管（Vercel、Cloudflare）上不会持久保存：请设置 SUPABASE_URL 和 SUPABASE_SECRET_KEY。");
   if (!catalogReady) warnings.push("目录为空，请运行抓取任务。");
+  // Storage self-check: write and read back a probe key so a broken Supabase setup shows its real error here.
+  try {
+    await store.set("health-probe", { at: new Date().toISOString() });
+    if (!(await store.get("health-probe"))) warnings.push("后台存储自检失败：写入后读不回来，请检查 SUPABASE_URL 和 SUPABASE_SECRET_KEY。");
+  } catch (e) {
+    warnings.push(`后台存储自检失败：${e instanceof Error ? e.message : String(e)}`);
+  }
 
   return (
     <>
