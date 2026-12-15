@@ -177,7 +177,7 @@ export async function runIngest(_prev: { ok?: boolean; message?: string } | unde
 
 export async function saveIntegrations(_prev: { ok?: string; error?: string } | undefined, f: FormData): Promise<{ ok?: string; error?: string }> {
   await requireAdmin();
-  const { VALID, saveSettings } = await import("@/lib/admin/settings");
+  const { VALID, getSettings, saveSettings } = await import("@/lib/admin/settings");
   const ga4 = str(f, "ga4").toUpperCase(), clarity = str(f, "clarity").toLowerCase(), bingVerify = str(f, "bingVerify");
   const adsense = str(f, "adsense").toLowerCase().replace(/^pub-/, "ca-pub-");
   // accept a pasted <meta ... content="TOKEN"> as well as the bare token
@@ -192,8 +192,35 @@ export async function saveIntegrations(_prev: { ok?: string; error?: string } | 
     bingVerify && !VALID.bingVerify.test(bingVerify) && "Bing token is 32 hex characters.",
   ].find(Boolean);
   if (bad) return { error: String(bad) };
-  await saveSettings({ adsense, adsenseSlot, ga4, clarity, googleVerify, bingVerify, track: f.get("track") === "on" });
+  await saveSettings({ ...(await getSettings()), adsense, adsenseSlot, ga4, clarity, googleVerify, bingVerify, track: f.get("track") === "on" });
   await audit("integrations");
+  changed();
+  return { ok: "Saved. Public pages pick this up within a minute." };
+}
+
+export async function saveSiteInfo(_prev: { ok?: string; error?: string } | undefined, f: FormData): Promise<{ ok?: string; error?: string }> {
+  await requireAdmin();
+  const { getSettings, saveSettings } = await import("@/lib/admin/settings");
+  const announcement = str(f, "announcement").slice(0, 300);
+  const announcementUrl = str(f, "announcementUrl");
+  const siteName = str(f, "siteName").slice(0, 60);
+  const tagline = str(f, "tagline").slice(0, 160);
+  const contactEmail = str(f, "contactEmail");
+  const bad = [
+    announcementUrl && !/^https?:\/\/\S+$/.test(announcementUrl) && "Announcement link must start with http:// or https://.",
+    contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) && "Contact email does not look like an email address.",
+  ].find(Boolean);
+  if (bad) return { error: String(bad) };
+  await saveSettings({
+    ...(await getSettings()),
+    announcementOn: f.get("announcementOn") === "on",
+    announcement,
+    announcementUrl,
+    siteName,
+    tagline,
+    contactEmail,
+  });
+  await audit("site-info");
   changed();
   return { ok: "Saved. Public pages pick this up within a minute." };
 }

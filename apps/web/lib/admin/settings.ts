@@ -9,6 +9,12 @@ export interface Settings {
   adsense: string;      // Google AdSense publisher id, e.g. ca-pub-1234567890123456
   adsenseSlot: string;  // ad unit id for the app page sidebar
   track: boolean;       // built-in privacy-friendly analytics (the Analytics page)
+  announcementOn: boolean; // show the announcement bar above every public page
+  announcement: string;    // announcement bar text
+  announcementUrl: string; // optional link the announcement bar points to
+  siteName: string;        // display name override (empty = the built-in name)
+  tagline: string;         // short line shown in the footer (empty = hidden)
+  contactEmail: string;    // public contact address (empty = the built-in one)
 }
 
 const DEFAULTS = (): Settings => ({
@@ -19,6 +25,12 @@ const DEFAULTS = (): Settings => ({
   adsense: process.env.ADSENSE_PUBLISHER_ID ?? "",
   adsenseSlot: process.env.ADSENSE_SIDEBAR_SLOT ?? "",
   track: true,
+  announcementOn: false,
+  announcement: "",
+  announcementUrl: "",
+  siteName: "",
+  tagline: "",
+  contactEmail: "",
 });
 
 export const VALID = {

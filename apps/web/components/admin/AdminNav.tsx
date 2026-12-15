@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/admin/security", label: "Security" },
   { href: "/admin/blocklist", label: "Blocklist" },
   { href: "/admin/integrations", label: "Integrations" },
+  { href: "/admin/site", label: "Site" },
 ];
 
 export function AdminNav() {

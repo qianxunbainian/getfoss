@@ -3,10 +3,12 @@ import { JsonLd } from "@/components/JsonLd";
 import { abs, breadcrumbSchema } from "@/lib/seo";
 import Link from "@/components/Link";
 import { SITE } from "@/lib/site";
+import { getSettings } from "@/lib/admin/settings";
 
 export const metadata: Metadata = { alternates: { canonical: "/contact" }, description: "Report a wrong download, a missing app or ask for removal.", title: "Contact" };
 
-export default function Contact() {
+export default async function Contact() {
+  const email = (await getSettings()).contactEmail || SITE.email;
   return (
     <article className="prose">
       <JsonLd data={[{ "@context": "https://schema.org", "@type": "ContactPage", name: "Contact", url: abs("/contact") }, breadcrumbSchema([{ name: "Home", path: "/" }, { name: "Contact", path: "/contact" }])]} />
@@ -19,9 +21,9 @@ export default function Contact() {
             <b>Open an issue</b><span>Best for bugs, wrong listings and feature ideas.</span>
           </a>
         )}
-        {SITE.email && (
-          <a className="card pad" href={`mailto:${SITE.email}`}>
-            <b>Email</b><span>{SITE.email}</span>
+        {email && (
+          <a className="card pad" href={`mailto:${email}`}>
+            <b>Email</b><span>{email}</span>
           </a>
         )}
         <Link className="card pad" href="/submit">
@@ -29,7 +31,7 @@ export default function Contact() {
         </Link>
       </div>
 
-      {!SITE.repo && !SITE.email && (
+      {!SITE.repo && !email && (
         <p className="note-box">Contact details haven’t been configured yet. Set <code>repo</code> and <code>email</code> in <code>lib/site.ts</code>.</p>
       )}
 
