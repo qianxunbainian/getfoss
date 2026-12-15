@@ -6,14 +6,14 @@ import { loadDays, sumRec, totalInstalls, type Day } from "@/lib/admin/stats";
 import { getApkDownloads } from "@/lib/github";
 import { SITE } from "@/lib/site";
 
-export const metadata = { title: "App installs" };
+export const metadata = { title: "应用安装" };
 export const dynamic = "force-dynamic";
 
 const BASE = "/admin/app-installs";
 const SERIES: [id: string, label: string, pick: (d: Day) => number][] = [
-  ["installs", "New installs", (d) => d.ai],
-  ["opened", "Phones opening it", (d) => d.ao],
-  ["downloads", "Downloads in the app", (d) => d.ad],
+  ["installs", "新增安装", (d) => d.ai],
+  ["opened", "打开应用的手机", (d) => d.ao],
+  ["downloads", "应用内下载", (d) => d.ad],
 ];
 
 export default async function AppInstalls({ searchParams }: { searchParams: Promise<{ days?: string; m?: string }> }) {
@@ -34,35 +34,35 @@ export default async function AppInstalls({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <ReportHead title="App installs" sub="The GetFoss Android app" base={BASE} days={days} metric={metric.id} />
-      {!s.track && <p className="adm-warn">Built-in analytics is switched off (Integrations), so the app’s counts are ignored.</p>}
-      <section className="card pad rep-total" aria-label="All time">
+      <ReportHead title="应用安装" sub="GetFoss 安卓应用" base={BASE} days={days} metric={metric.id} />
+      {!s.track && <p className="adm-warn">内置统计已关闭（在「集成」中开启），应用的计数将被忽略。</p>}
+      <section className="card pad rep-total" aria-label="全部时间">
         <div>
-          <span>Total app downloads</span>
+          <span>应用下载总数</span>
           <b>{apk === undefined ? "—" : apk.toLocaleString()}</b>
-          <small>{apk === undefined ? "GitHub did not answer. Reload to try again." : "All releases, counted by GitHub. Includes updates."}</small>
+          <small>{apk === undefined ? "GitHub 无响应，刷新重试。" : "全部版本，由 GitHub 统计，含更新。"}</small>
         </div>
         <div>
-          <span>Total installs</span>
+          <span>安装总数</span>
           <b>{total.toLocaleString()}</b>
-          <small>Counted by the app since v1.0.2.</small>
+          <small>自 v1.0.2 起由应用计数。</small>
         </div>
       </section>
       <Metrics metrics={metrics} on={metric.id} base={BASE} days={days} />
-      <DailyChart metrics={metrics} on={metric.id} dates={data.map((x) => x.day)} empty="No counts yet. They appear once phones run a version of GetFoss that sends them, with the counts left on." />
+      <DailyChart metrics={metrics} on={metric.id} dates={data.map((x) => x.day)} empty="暂无计数。手机运行会发送计数的 GetFoss 版本且未关闭计数后，这里会出现数据。" />
 
       <div className="adm-cols">
-        <TabCard title="Downloads" tabs={[
-          { label: "Apps in GetFoss", body: <Rank rows={sumRec(list, "adl")} link={(k) => `/app/${k}`} /> },
-          { label: "GetFoss releases", body: <Rank rows={(releases ?? []).map((r) => [r.tag, r.count] as [string, number])} /> },
+        <TabCard title="下载" tabs={[
+          { label: "GetFoss 内的应用", body: <Rank rows={sumRec(list, "adl")} link={(k) => `/app/${k}`} /> },
+          { label: "GetFoss 版本", body: <Rank rows={(releases ?? []).map((r) => [r.tag, r.count] as [string, number])} /> },
         ]} />
-        <TabCard title="Phones" tabs={[
-          { label: "Versions", body: <Rank rows={sumRec(list, "av")} /> },
-          { label: "Systems", body: <Rank rows={sumRec(list, "aos")} /> },
-          { label: "Countries", body: <Rank rows={sumRec(list, "ag")} /> },
+        <TabCard title="手机" tabs={[
+          { label: "版本", body: <Rank rows={sumRec(list, "av")} /> },
+          { label: "系统", body: <Rank rows={sumRec(list, "aos")} /> },
+          { label: "国家", body: <Rank rows={sumRec(list, "ag")} /> },
         ]} />
       </div>
-      <p className="adm-hint">The app sends counts without any identifier, so these are estimates: reinstalling counts again, and people can switch the counts off. Installs are counted from the first app version that sends them. GitHub’s number includes updates.</p>
+      <p className="adm-hint">应用发送计数时不带任何标识，所以这些是估算值：重装会重复计数，用户也可以关闭计数。安装数从第一个会发送计数的版本起算。GitHub 的数字包含更新。</p>
     </>
   );
 }

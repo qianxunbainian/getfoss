@@ -7,15 +7,15 @@ import { loadDays, sumRec, type Day } from "@/lib/admin/stats";
 import { SITE } from "@/lib/site";
 import { PLATFORMS, isPlatform } from "@/lib/platforms";
 
-export const metadata = { title: "Analytics" };
+export const metadata = { title: "统计" };
 export const dynamic = "force-dynamic";
 
 const BASE = "/admin/analytics";
 const SERIES: [id: string, label: string, pick: (d: Day) => number][] = [
-  ["views", "Page views", (d) => d.v],
-  ["visitors", "Visitors", (d) => d.u.length], // daily uniques, summed
-  ["downloads", "Downloads", (d) => d.d],
-  ["outbound", "Outbound clicks", (d) => Object.values(d.out).reduce((n, v) => n + v, 0)],
+  ["views", "页面浏览", (d) => d.v],
+  ["visitors", "访客", (d) => d.u.length], // daily uniques, summed
+  ["downloads", "下载", (d) => d.d],
+  ["outbound", "外链点击", (d) => Object.values(d.out).reduce((n, v) => n + v, 0)],
 ];
 
 export default async function Analytics({ searchParams }: { searchParams: Promise<{ days?: string; m?: string }> }) {
@@ -35,45 +35,45 @@ export default async function Analytics({ searchParams }: { searchParams: Promis
 
   const refs = sumRec(list, "refs");
   const search = refs.filter(([k]) => /google|bing|duckduckgo|yahoo|baidu|yandex|ecosia|brave/i.test(k)).reduce((n, [, v]) => n + v, 0);
-  const byPlatform = sumRec(list, "dlp").map(([k, v]) => [isPlatform(k) ? PLATFORMS[k].label : "Other", v] as [string, number]);
+  const byPlatform = sumRec(list, "dlp").map(([k, v]) => [isPlatform(k) ? PLATFORMS[k].label : "其他", v] as [string, number]);
   const share = (n: number) => (views ? `${((n / views) * 100).toFixed(1)}%` : "—");
 
   return (
     <>
-      <ReportHead title="Analytics" sub={`${share(downloads)} downloads per view · ${share(search)} of views from search engines`} base={BASE} days={days} metric={metric.id} />
-      {!s.track && <p className="adm-warn">Built-in analytics is switched off (Integrations).</p>}
+      <ReportHead title="统计" sub={`每次浏览带来 ${share(downloads)} 次下载 · ${share(search)} 的浏览来自搜索引擎`} base={BASE} days={days} metric={metric.id} />
+      {!s.track && <p className="adm-warn">内置统计已关闭（在「集成」中开启）。</p>}
       <Metrics metrics={metrics} on={metric.id} base={BASE} days={days} />
       <DailyChart metrics={metrics} on={metric.id} dates={data.map((x) => x.day)} />
 
       <div className="adm-cols">
-        <TabCard title="Content" tabs={[
-          { label: "Pages", body: <Rank rows={sumRec(list, "pages")} link={(k) => k} /> },
-          { label: "Apps", body: <Rank rows={sumRec(list, "apps")} link={(k) => `/app/${k}`} /> },
-          { label: "Searches", body: <Rank rows={sumRec(list, "q")} /> },
+        <TabCard title="内容" tabs={[
+          { label: "页面", body: <Rank rows={sumRec(list, "pages")} link={(k) => k} /> },
+          { label: "应用", body: <Rank rows={sumRec(list, "apps")} link={(k) => `/app/${k}`} /> },
+          { label: "搜索词", body: <Rank rows={sumRec(list, "q")} /> },
         ]} />
-        <TabCard title="Downloads" tabs={[
-          { label: "Apps", body: <Rank rows={sumRec(list, "dl")} link={(k) => (k.includes("/") ? `/app/${k}` : `https://${k}`)} /> },
-          { label: "Platforms", body: <Rank rows={byPlatform} /> },
-          { label: "Files", body: <Rank rows={sumRec(list, "dlf")} /> },
-          { label: "Countries", body: <Rank rows={sumRec(list, "dlg")} /> },
+        <TabCard title="下载" tabs={[
+          { label: "应用", body: <Rank rows={sumRec(list, "dl")} link={(k) => (k.includes("/") ? `/app/${k}` : `https://${k}`)} /> },
+          { label: "平台", body: <Rank rows={byPlatform} /> },
+          { label: "文件", body: <Rank rows={sumRec(list, "dlf")} /> },
+          { label: "国家", body: <Rank rows={sumRec(list, "dlg")} /> },
         ]} />
-        <TabCard title="Traffic" tabs={[
-          { label: "Referrers", body: <Rank rows={refs} /> },
-          { label: "Campaigns", body: <Rank rows={sumRec(list, "utm")} /> },
-          { label: "Outbound", body: <Rank rows={sumRec(list, "out")} /> },
+        <TabCard title="流量" tabs={[
+          { label: "来源", body: <Rank rows={refs} /> },
+          { label: "活动", body: <Rank rows={sumRec(list, "utm")} /> },
+          { label: "外链", body: <Rank rows={sumRec(list, "out")} /> },
         ]} />
-        <TabCard title="Audience" tabs={[
-          { label: "Countries", body: <Rank rows={sumRec(list, "geo")} /> },
-          { label: "Devices", body: <Rank rows={sumRec(list, "dev")} /> },
+        <TabCard title="受众" tabs={[
+          { label: "国家", body: <Rank rows={sumRec(list, "geo")} /> },
+          { label: "设备", body: <Rank rows={sumRec(list, "dev")} /> },
         ]} />
       </div>
 
       <section className="card pad">
-        <h2 className="h2">Campaign link builder</h2>
-        <p className="adm-hint">Add UTM tags to any link you share. Visits through it are counted under Campaigns above.</p>
+        <h2 className="h2">活动链接生成器</h2>
+        <p className="adm-hint">给分享的链接加上 UTM 参数，通过该链接的访问会统计到上面的「活动」里。</p>
         <UtmBuilder base={SITE.url} />
       </section>
-      <p className="adm-hint">Cookie-less and anonymous: no IP addresses are stored, bots, Do-Not-Track visitors and admins are skipped. Country needs a CDN header (CloudFront / Cloudflare / Vercel).</p>
+      <p className="adm-hint">无 Cookie、匿名统计：不存储 IP 地址，机器人、开启 Do-Not-Track 的访客和管理员不计入。国家信息需要 CDN 请求头（CloudFront / Cloudflare / Vercel）。</p>
     </>
   );
 }

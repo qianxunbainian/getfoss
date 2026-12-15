@@ -11,14 +11,14 @@ export default async function Panel({ children }: { children: React.ReactNode })
   await requireAdmin();
   return (
     <AdminShell
-      title={<Link href="/admin" className="adm-brand">{SITE.name}<span>admin</span></Link>}
+      title={<Link href="/admin" className="adm-brand">{SITE.name}<span>管理后台</span></Link>}
       side={
         <>
-          <Link href="/admin" className="adm-brand">{SITE.name}<span>admin</span></Link>
+          <Link href="/admin" className="adm-brand">{SITE.name}<span>管理后台</span></Link>
           <AdminNav />
           <div className="adm-foot">
-            <Link href="/" target="_blank" className="link">View site ↗</Link>
-            <form action={logout}><button type="submit" className="btn-2">Sign out</button></form>
+            <Link href="/" target="_blank" className="link">查看站点 ↗</Link>
+            <form action={logout}><button type="submit" className="btn-2">退出登录</button></form>
           </div>
         </>
       }

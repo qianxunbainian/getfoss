@@ -17,7 +17,7 @@ export function AdminShell({ side, title, children }: { side: React.ReactNode; t
   return (
     <div className={`adm-shell${open ? " open" : ""}`}>
       <header className="adm-top">
-        <button type="button" className="adm-burger" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="adm-side" onClick={() => setOpen(!open)}>
+        <button type="button" className="adm-burger" aria-label={open ? "关闭菜单" : "打开菜单"} aria-expanded={open} aria-controls="adm-side" onClick={() => setOpen(!open)}>
           <svg viewBox="0 0 24 24" aria-hidden="true">{open ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}</svg>
         </button>
         {title}

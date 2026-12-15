@@ -13,8 +13,8 @@ export function ReportHead({ title, sub, base, days, metric }: { title: string; 
         <h1 className="adm-h1">{title}</h1>
         <p>{sub}</p>
       </div>
-      <nav className="rep-seg" aria-label="Time range">
-        {RANGES.map((r) => <Link key={r} href={`${base}?days=${r}&m=${metric}`} scroll={false} aria-current={r === days ? "page" : undefined}>{r} days</Link>)}
+      <nav className="rep-seg" aria-label="时间范围">
+        {RANGES.map((r) => <Link key={r} href={`${base}?days=${r}&m=${metric}`} scroll={false} aria-current={r === days ? "page" : undefined}>{r} 天</Link>)}
       </nav>
     </header>
   );
@@ -31,16 +31,16 @@ export interface Metric {
 
 function Change({ now, before }: { now: number; before?: number }) {
   if (before === undefined) return null;
-  if (!before) return <small>No earlier data</small>;
+  if (!before) return <small>无前期数据</small>;
   const pct = Math.round(((now - before) / before) * 100);
-  if (!pct) return <small>No change</small>;
-  return <small className={pct > 0 ? "up" : "down"}>{pct > 0 ? "▲" : "▼"} {Math.abs(pct)}% vs previous</small>;
+  if (!pct) return <small>无变化</small>;
+  return <small className={pct > 0 ? "up" : "down"}>{pct > 0 ? "▲" : "▼"} {Math.abs(pct)}% 较上一周期</small>;
 }
 
 /** Tiles that choose what the chart shows. */
 export function Metrics({ metrics, on, base, days }: { metrics: Metric[]; on: string; base: string; days: number }) {
   return (
-    <nav className="rep-metrics" aria-label="Metric shown in the chart">
+    <nav className="rep-metrics" aria-label="图表指标">
       {metrics.map((m) => (
         <Link key={m.id} href={`${base}?days=${days}&m=${m.id}`} scroll={false} className="card" aria-current={m.id === on ? "true" : undefined}>
           <span>{m.label}</span>
@@ -59,7 +59,7 @@ function ceiling(max: number) {
   return [1, 2, 4, 6, 8, 10].map((k) => k * unit).find((v) => v >= max)!;
 }
 
-export function DailyChart({ metrics, on, dates: range, empty = "Nothing was counted in this period." }: { metrics: Metric[]; on: string; dates: string[]; empty?: string }) {
+export function DailyChart({ metrics, on, dates: range, empty = "此期间无统计数据。" }: { metrics: Metric[]; on: string; dates: string[]; empty?: string }) {
   // the chart starts at the first day anything was counted, not at the start of the range
   const first = range.findIndex((_, i) => metrics.some((m) => m.values[i] > 0));
   const from = first < 0 ? range.length - 1 : first;
@@ -73,15 +73,15 @@ export function DailyChart({ metrics, on, dates: range, empty = "Nothing was cou
   if (!peak)
     return (
       <section className="card pad">
-        <h2 className="h2">{metric.label} per day</h2>
+        <h2 className="h2">每日{metric.label}</h2>
         <p className="rep-none">{empty}</p>
       </section>
     );
   return (
     <section className="card pad">
       <div className="rep-title">
-        <h2 className="h2">{metric.label} per day</h2>
-        <span>Peak {peak.toLocaleString()} · average {(metric.total / n).toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>
+        <h2 className="h2">每日{metric.label}</h2>
+        <span>峰值 {peak.toLocaleString()} · 平均 {(metric.total / n).toLocaleString(undefined, { maximumFractionDigits: 1 })}</span>
       </div>
       <div className="rep-plot">
         <div className="rep-y" aria-hidden="true"><span>{top.toLocaleString()}</span><span>{(top / 2).toLocaleString()}</span><span>0</span></div>
@@ -96,9 +96,9 @@ export function DailyChart({ metrics, on, dates: range, empty = "Nothing was cou
       </div>
       <div className="rep-x" aria-hidden="true"><span>{day(dates[0])}</span>{n > 2 && <span>{day(dates[Math.floor((n - 1) / 2)])}</span>}{n > 1 && <span>{day(dates[n - 1])}</span>}</div>
       <details className="rep-table">
-        <summary>Show as a table</summary>
+        <summary>以表格显示</summary>
         <table>
-          <thead><tr><th>Day</th><th>{metric.label}</th></tr></thead>
+          <thead><tr><th>日期</th><th>{metric.label}</th></tr></thead>
           <tbody>{dates.map((d, i) => <tr key={d}><td>{day(d)}</td><td>{metric.values[i].toLocaleString()}</td></tr>).reverse()}</tbody>
         </table>
       </details>

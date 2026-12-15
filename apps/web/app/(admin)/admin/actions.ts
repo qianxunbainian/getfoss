@@ -21,15 +21,15 @@ function changed() {
 }
 
 export async function login(_prev: { error?: string } | undefined, f: FormData): Promise<{ error?: string }> {
-  if (!adminEnabled()) return { error: "Admin is disabled: set ADMIN_PASSWORD on the server." };
+  if (!adminEnabled()) return { error: "管理后台未启用：请在服务器上设置 ADMIN_PASSWORD。" };
   const h = await headers();
   const ip = (h.get("x-forwarded-for") ?? "local").split(",")[0].trim();
-  if (loginBlocked(ip)) return { error: "Too many attempts. Try again in 15 minutes." };
+  if (loginBlocked(ip)) return { error: "尝试次数过多，请 15 分钟后再试。" };
   const user = str(f, "user");
   // same message for unknown id and wrong password: don't reveal who is an admin
   if (!isAdminUser(user) || !passwordOk(str(f, "password"))) {
     recordFail(ip);
-    return { error: "Wrong admin ID or password." };
+    return { error: "管理员账号或密码不正确。" };
   }
   clearFails(ip);
   (await cookies()).set(COOKIE, createToken(user), { httpOnly: true, sameSite: "strict", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 12 * 3600 });
@@ -129,13 +129,13 @@ export async function reviewFlag(f: FormData) {
 export async function addApp(_prev: { ok?: string; error?: string } | undefined, f: FormData): Promise<{ ok?: string; error?: string }> {
   await requireAdmin();
   const repo = str(f, "repo").replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
-  if (!REPO_RE.test(repo)) return { error: "Enter a repository as owner/name." };
+  if (!REPO_RE.test(repo)) return { error: "请按 owner/name 格式输入仓库。" };
   try {
     const app = await addExtra(repo);
     changed();
-    return { ok: `Added ${app.fullName}${app.downloads ? ` (${Object.keys(app.downloads).join(", ")})` : " (no installers found, listed as a repository)"}.` };
+    return { ok: `已添加 ${app.fullName}${app.downloads ? `（${Object.keys(app.downloads).join(", ")}）` : "（未找到安装包，按仓库收录）"}。` };
   } catch (e) {
-    return { error: e instanceof Error && /404/.test(e.message) ? "Repository not found (or private)." : "GitHub didn't answer. Try again in a minute." };
+    return { error: e instanceof Error && /404/.test(e.message) ? "找不到该仓库（或为私有仓库）。" : "GitHub 无响应，请稍后再试。" };
   }
 }
 
@@ -184,18 +184,18 @@ export async function saveIntegrations(_prev: { ok?: string; error?: string } | 
   const googleVerify = (str(f, "googleVerify").match(/content="([^"]+)"/)?.[1] ?? str(f, "googleVerify")).trim();
   const adsenseSlot = str(f, "adsenseSlot");
   const bad = [
-    adsenseSlot && !VALID.adsenseSlot.test(adsenseSlot) && "AdSense ad unit id is digits only.",
-    adsense && !VALID.adsense.test(adsense) && "AdSense publisher id looks like ca-pub- followed by 16 digits.",
-    ga4 && !VALID.ga4.test(ga4) && "Google Analytics id looks like G-XXXXXXXXXX.",
-    clarity && !VALID.clarity.test(clarity) && "Clarity project id is 6-16 lowercase letters/digits.",
-    googleVerify && !VALID.googleVerify.test(googleVerify) && "Search Console token: paste the content value of the meta tag.",
-    bingVerify && !VALID.bingVerify.test(bingVerify) && "Bing token is 32 hex characters.",
+    adsenseSlot && !VALID.adsenseSlot.test(adsenseSlot) && "AdSense 广告单元 ID 只能是数字。",
+    adsense && !VALID.adsense.test(adsense) && "AdSense 发布商 ID 应为 ca-pub- 加 16 位数字。",
+    ga4 && !VALID.ga4.test(ga4) && "Google Analytics ID 应为 G-XXXXXXXXXX 格式。",
+    clarity && !VALID.clarity.test(clarity) && "Clarity 项目 ID 应为 6-16 位小写字母或数字。",
+    googleVerify && !VALID.googleVerify.test(googleVerify) && "Search Console 令牌：请粘贴 meta 标记的 content 值。",
+    bingVerify && !VALID.bingVerify.test(bingVerify) && "Bing 令牌应为 32 位十六进制字符。",
   ].find(Boolean);
   if (bad) return { error: String(bad) };
   await saveSettings({ ...(await getSettings()), adsense, adsenseSlot, ga4, clarity, googleVerify, bingVerify, track: f.get("track") === "on" });
   await audit("integrations");
   changed();
-  return { ok: "Saved. Public pages pick this up within a minute." };
+  return { ok: "已保存，前台页面一分钟内生效。" };
 }
 
 export async function saveSiteInfo(_prev: { ok?: string; error?: string } | undefined, f: FormData): Promise<{ ok?: string; error?: string }> {
@@ -207,8 +207,8 @@ export async function saveSiteInfo(_prev: { ok?: string; error?: string } | unde
   const tagline = str(f, "tagline").slice(0, 160);
   const contactEmail = str(f, "contactEmail");
   const bad = [
-    announcementUrl && !/^https?:\/\/\S+$/.test(announcementUrl) && "Announcement link must start with http:// or https://.",
-    contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) && "Contact email does not look like an email address.",
+    announcementUrl && !/^https?:\/\/\S+$/.test(announcementUrl) && "公告链接必须以 http:// 或 https:// 开头。",
+    contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail) && "联系邮箱格式不正确。",
   ].find(Boolean);
   if (bad) return { error: String(bad) };
   await saveSettings({
@@ -222,7 +222,7 @@ export async function saveSiteInfo(_prev: { ok?: string; error?: string } | unde
   });
   await audit("site-info");
   changed();
-  return { ok: "Saved. Public pages pick this up within a minute." };
+  return { ok: "已保存，前台页面一分钟内生效。" };
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -232,21 +232,21 @@ export async function addSponsor(_prev: { ok?: string; error?: string } | undefi
   const repo = str(f, "repo").replace(/^https?:\/\/github\.com\//, "").replace(/\.git$/, "").replace(/\/$/, "");
   const sponsor = str(f, "sponsor").slice(0, 80);
   const start = str(f, "start"), end = str(f, "end");
-  if (!REPO_RE.test(repo)) return { error: "Enter the app as owner/name." };
-  if (!sponsor) return { error: "Who is paying? Enter the sponsor name." };
-  if (!DATE_RE.test(start) || !DATE_RE.test(end) || end < start) return { error: "Pick a start date and an end date on or after it." };
+  if (!REPO_RE.test(repo)) return { error: "请按 owner/name 格式输入应用。" };
+  if (!sponsor) return { error: "请填写赞助方名称。" };
+  if (!DATE_RE.test(start) || !DATE_RE.test(end) || end < start) return { error: "请选择开始日期，以及不早于开始日期的结束日期。" };
   await ensureRuntime();
-  if (isBlocked(repo)) return { error: "That app or developer is blocked. Unblock it first." };
+  if (isBlocked(repo)) return { error: "该应用或开发者已被拉黑，请先取消拉黑。" };
   // the app must exist on the site: add it by hand if the daily catalog doesn't have it
   if (!catalogEverything().some((a) => a.fullName.toLowerCase() === repo.toLowerCase())) {
-    try { await addExtra(repo); } catch { return { error: "Repository not found (or it is private)." }; }
+    try { await addExtra(repo); } catch { return { error: "找不到该仓库（或为私有仓库）。" }; }
   }
   const o = await getOverrides();
   o.sponsors = [...o.sponsors, { id: crypto.randomUUID(), repo, sponsor, start, end, amount: str(f, "amount").slice(0, 60) || undefined, note: str(f, "note").slice(0, 300) || undefined }];
   await saveOverrides(o);
   await audit("sponsor-add", `${repo} · ${sponsor} · ${start} → ${end}`);
   changed();
-  return { ok: `${repo} is sponsored ${start} → ${end}.` };
+  return { ok: `${repo} 的赞助期为 ${start} → ${end}。` };
 }
 
 export async function removeSponsor(f: FormData) {
